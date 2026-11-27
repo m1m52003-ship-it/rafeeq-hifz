@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>رفيق الحفظ - متابعة حفظ القرآن الكريم</title>
+  <title>رفيق الحفظ - نباتاً حسناً</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,9 +14,7 @@
   <style>
     body {
       font-family: 'Tajawal', sans-serif;
-      background-color: #f7f6f2;
-      background-image: radial-gradient(#dcd9d0 1px, transparent 1px);
-      background-size: 22px 22px;
+      background-color: #f4f7f6;
       color: #1e293b;
     }
     .quran-title {
@@ -29,7 +27,6 @@
       }
       body {
         background: #ffffff !important;
-        background-image: none !important;
         color: #000000 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -37,138 +34,951 @@
       .no-print {
         display: none !important;
       }
-      #mainApp {
+      .print-only {
+        display: block !important;
+      }
+      .print-single-mode #mainAppContainer {
         display: none !important;
       }
-      #printReportArea {
+      .print-single-mode #singleStudentPrintArea {
         display: block !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
+        box-shadow: none !important;
+      }
+      .student-card {
+        break-inside: avoid;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 10px;
       }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- منطقة الطباعة المخصصة لتقارير PDF -->
-  <div id="printReportArea" class="hidden bg-white p-4"></div>
+  <!-- منطقة الطباعة الفردية المخصصة لتقرير الطالب -->
+  <div id="singleStudentPrintArea" class="hidden p-6 bg-white"></div>
 
-  <!-- التطبيق الرئيسي -->
-  <div id="mainApp" class="flex-1 flex flex-col">
-    <!-- الهيدر الأخضر الداكن المطابق للتصميم -->
-    <header class="bg-[#064e3b] text-white shadow-md">
-      <div class="max-w-7xl mx-auto px-4 py-4">
-        <!-- الصف العلوي -->
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <!-- اليمين: الشعار والعنوان -->
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 text-2xl">
-              📖
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h1 class="quran-title text-2xl md:text-3xl font-bold text-white">رفيق الحفظ</h1>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-800/90 text-amber-300 border border-amber-300/30">
-                  الحفظ والمراجعة
-                </span>
-              </div>
-              <p class="text-xs text-emerald-100/90 mt-0.5">متابعة حفظ القرآن الكريم وتسميع الآيات ومراجعتها للطلاب</p>
-            </div>
+  <!-- الحاوية الرئيسية للتطبيق -->
+  <div id="mainAppContainer" class="flex-1 flex flex-col">
+    <!-- الشريط العلوي -->
+    <header class="bg-gradient-to-l from-emerald-900 via-emerald-800 to-teal-900 text-white shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-2xl">
+            📖
           </div>
-
-          <!-- اليسار: أزرار التحكم والتبديل -->
-          <div class="flex flex-wrap items-center gap-2 no-print">
-            <!-- مبدّل العرض: سجل الطالب / جميع الطلاب -->
-            <div class="bg-[#04392b] p-1 rounded-full flex items-center border border-emerald-700/60">
-              <button onclick="switchMainView('student')" id="tabStudentView" class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-white text-emerald-950 shadow transition flex items-center gap-1.5">
-                <span>👤</span>
-                <span>سجل الطالب</span>
-              </button>
-              <button onclick="switchMainView('all')" id="tabAllStudentsView" class="px-4 py-1.5 rounded-full text-xs font-bold text-emerald-100 hover:text-white transition flex items-center gap-1.5">
-                <span>👥</span>
-                <span>جميع الطلاب</span>
-              </button>
-            </div>
-
-            <!-- زر طالب جديد (يظهر في وضع المعلم) -->
-            <button onclick="openNewStudentModal()" id="newStudentBtn" class="hidden px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold text-xs shadow transition flex items-center gap-1">
-              <span>+</span>
-              <span>طالب جديد</span>
-            </button>
-
-            <!-- زر طباعة PDF -->
-            <button onclick="printPDFReport()" class="px-3.5 py-2 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white border border-emerald-600 text-xs font-bold transition flex items-center gap-1.5">
-              <span>🖨️</span>
-              <span>طباعة PDF</span>
-            </button>
-
-            <!-- زر وضع المعلم (PIN) -->
-            <button onclick="toggleTeacherMode()" id="teacherModeBtn" class="px-3.5 py-2 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/40 text-xs font-bold transition flex items-center gap-1.5">
-              <span id="teacherLockIcon">🔒</span>
-              <span id="teacherModeText">وضع المشاهدة</span>
-            </button>
-
-            <!-- مؤشر السحابة -->
-            <button onclick="openCloudModal()" title="حالة المزامنة السحابية" class="px-2.5 py-2 rounded-full bg-[#04392b] border border-emerald-700/60 text-xs flex items-center gap-1.5">
-              <span id="cloudDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-              <span id="cloudText" class="hidden sm:inline text-emerald-100 text-[11px]">جاري الربط...</span>
-            </button>
+          <div>
+            <h1 class="quran-title text-2xl md:text-3xl font-bold text-amber-300 tracking-wide">رفيق الحفظ</h1>
+            <p class="text-xs md:text-sm text-emerald-100">نظام متابعة حفظ القرآن الكريم والمراجعة — نباتاً حسناً</p>
           </div>
         </div>
 
-        <!-- الصف الثاني: شريط التنقل السريع بين الطلاب -->
-        <div class="mt-4 pt-3 border-t border-emerald-700/60 flex flex-wrap items-center justify-between gap-2 no-print">
-          <div id="studentPillsBar" class="flex flex-wrap items-center gap-2">
-            <!-- يتم توليد أزرار الطلاب هنا -->
-          </div>
-          <div id="activeStudentMeta" class="text-xs text-emerald-200 flex items-center gap-3">
-            <!-- ملخص سريع للطالب المحدد -->
-          </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <!-- مؤشر حالة السحابة -->
+          <button onclick="openCloudModal()" id="cloudStatusBtn" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium transition">
+            <span id="cloudDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="cloudText">جاري الاتصال بالسحابة...</span>
+          </button>
+
+          <!-- زر وضع المعلم / القفل -->
+          <button onclick="toggleTeacherMode()" id="teacherModeBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-xs md:text-sm shadow transition">
+            <span id="teacherLockIcon">🔒</span>
+            <span id="teacherModeText">وضع المشاهدة (دخول المعلم)</span>
+          </button>
         </div>
+      </div>
+
+      <!-- ترويسة خاصة بالطباعة العامة -->
+      <div class="hidden print-only border-t border-emerald-700 px-4 py-2 text-center bg-emerald-50 text-emerald-950">
+        <p class="font-bold text-base">كشف متابعة حفظ القرآن الكريم وتواريخ التسميع</p>
+        <p class="text-xs text-slate-600" id="printDateHeader"></p>
       </div>
     </header>
 
     <!-- المحتوى الرئيسي -->
-    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+      <!-- بطاقات الإحصائيات -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">إجمالي الطلاب</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-emerald-800 mt-1" id="statTotalStudents">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">متوسط الإنجاز العام</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-amber-600 mt-1" id="statAvgProgress">0%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">جلسات التسميع المسجلة</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-teal-700 mt-1" id="statTotalSessions">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">تسميع اليوم</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-indigo-700 mt-1" id="statTodaySessions">0</div>
+        </div>
+      </section>
 
-      <!-- ===================================== -->
-      <!-- العرض الأول: سجل الطالب (السور الـ 114) -->
-      <!-- ===================================== -->
-      <div id="studentViewContainer" class="space-y-5">
-        <!-- شريط البحث والفلاتر الستة المطابق للصورة -->
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 no-print">
-          <!-- مربع البحث -->
-          <div class="relative flex-1">
-            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-            <input type="text" id="surahSearchInput" oninput="renderSurahGrid()" placeholder="ابحث باسم السورة أو رقمها (مثال: البقرة، الكهف، 36)..." class="w-full pr-10 pl-4 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 text-xs md:text-sm" />
+      <!-- شريط الأدوات والبحث والطباعة -->
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 no-print">
+        <div class="flex flex-col sm:flex-row gap-2 flex-1">
+          <input type="text" id="searchInput" oninput="renderStudents()" placeholder="🔍 ابحث باسم الطالب أو الحلقة..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm" />
+          <select id="groupFilter" onchange="renderStudents()" class="px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm bg-white">
+            <option value="all">جميع الحلقات</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openStudentModal()" id="addStudentBtn" class="hidden px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition flex items-center gap-1.5">
+            <span>➕</span>
+            <span>إضافة طالب جديد</span>
+          </button>
+
+          <button onclick="printAllStudentsPDF()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-sm transition flex items-center gap-1.5">
+            <span>🖨️</span>
+            <span>طباعة الكشف (PDF)</span>
+          </button>
+
+          <button onclick="exportDataJSON()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm border border-slate-300 transition">
+            ⬇️ تصدير
+          </button>
+
+          <label id="importDataLabel" class="hidden cursor-pointer px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm border border-slate-300 transition">
+            ⬆️ استيراد
+            <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </section>
+
+      <!-- قائمة بطاقات الطلاب -->
+      <section id="studentsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- يتم التعبئة برمجياً -->
+      </section>
+
+      <div id="emptyState" class="hidden bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300">
+        <div class="text-4xl mb-2">🌿</div>
+        <h3 class="text-lg font-bold text-slate-700">لا يوجد طلاب مسجلون حالياً</h3>
+        <p class="text-sm text-slate-500 mt-1">فعّل وضع المعلم من الأعلى لإضافة الطلاب وتسجيل تواريخ التسميع.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- نافذة إدخال رمز مرور المعلم -->
+  <div id="pinModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <div class="text-center mb-4">
+        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl mx-auto mb-2">🔐</div>
+        <h3 class="text-lg font-extrabold text-slate-800">دخول وضع المعلم</h3>
+        <p class="text-xs text-slate-500 mt-1">أدخل رمز المرور لتفعيل الإضافة وتحديث الحفظ وتواريخ التسميع</p>
+      </div>
+      <input type="password" id="pinInput" onkeydown="if(event.key==='Enter') verifyTeacherPin()" placeholder="أدخل رمز المرور (PIN)" class="w-full text-center tracking-widest text-lg font-bold px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 mb-3" />
+      <p id="pinError" class="hidden text-xs text-rose-600 text-center font-bold mb-3">رمز المرور غير صحيح، حاول مرة أخرى.</p>
+      <div class="flex gap-2">
+        <button onclick="verifyTeacherPin()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm">تأكيد الدخول</button>
+        <button onclick="closePinModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تحديث طالب وتاريخ التسميع -->
+  <div id="studentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 id="modalTitle" class="text-lg font-extrabold text-emerald-900">تسجيل طالب جديد</h3>
+        <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+
+      <form id="studentForm" onsubmit="saveStudent(event)" class="space-y-4">
+        <input type="hidden" id="studentId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطالب الرباعي *</label>
+            <input type="text" id="studentName" required placeholder="مثال: أحمد محمد محمود" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
           </div>
-
-          <!-- أزرار الفلترة الستة -->
-          <div class="flex flex-wrap items-center gap-1.5" id="filterPillsContainer">
-            <button onclick="setSurahFilter('all')" data-filter="all" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#064e3b] text-white transition">
-              الكل (114)
-            </button>
-            <button onclick="setSurahFilter('completed')" data-filter="completed" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>تم الحفظ</span>
-            </button>
-            <button onclick="setSurahFilter('in_progress')" data-filter="in_progress" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span>قيد الحفظ</span>
-            </button>
-            <button onclick="setSurahFilter('recited_only')" data-filter="recited_only" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition">
-              السور المسمّعة فقط
-            </button>
-            <button onclick="setSurahFilter('reviewed')" data-filter="reviewed" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-              <span>السور المراجعة</span>
-            </button>
-            <button onclick="setSurahFilter('not_started')" data-filter="not_started" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span>لم يبدأ</span>
-            </button>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم الحلقة / المجموعة</label>
+            <input type="text" id="studentGroup" placeholder="مثال: حلقة أبو بكر الصديق" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
           </div>
         </div>
 
-        <!-- حالة عدم وجود طلاب -->
-        <div id="noStudentsNotice" class="hidden bg-white rounded-2xl p-12 text-center border border-dashed border-slate-300">
-          <div class="text-4xl mb-2">🌿</div>
-          <h3 class="text-lg font-extrabold text-slate-800">لا يوجد طلاب مسجلون بعد
+        <!-- قسم الحفظ الجديد وتاريخ التسميع -->
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-900">📌 بيانات التسميع والحفظ الحالي</span>
+            <div class="flex items-center gap-1.5">
+              <label for="recitationDate" class="text-xs font-bold text-emerald-800">تاريخ التسميع:</label>
+              <input type="date" id="recitationDate" required class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-white text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-600 outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">السورة الحالية</label>
+              <select id="currentSurah" onchange="onSurahChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">وصل إلى آية رقم</label>
+              <input type="number" id="currentAyah" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+            </div>
+          </div>
+
+          <!-- أزرار الزيادة السريعة -->
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs text-slate-500">تحديث سريع:</span>
+            <button type="button" onclick="quickIncrementAyah(1)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold">+1 آية</button>
+            <button type="button" onclick="quickIncrementAyah(5)" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold">+5 آيات</button>
+            <button type="button" onclick="completeCurrentSurah()" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-bold">إتمام السورة بالكامل ✓</button>
+          </div>
+        </div>
+
+        <!-- قسم المراجعة والتقييم -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">مقدار المراجعة اليومية / الأسبوعية</label>
+            <input type="text" id="revisionNotes" placeholder="مثال: مراجعة جزء عمّ كاملاً" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">تقدير التسميع</label>
+            <select id="recitationRating" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+              <option value="ممتاز">🌟 ممتاز</option>
+              <option value="جيد جداً">✨ جيد جداً</option>
+              <option value="جيد">👍 جيد</option>
+              <option value="يحتاج تثبيت">🔄 يحتاج تثبيت</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="logSessionCheck" checked class="w-4 h-4 accent-emerald-700 rounded" />
+          <label for="logSessionCheck" class="text-xs font-bold text-slate-700">إضافة هذه الجلسة إلى سجل تواريخ التسميع الخاص بالطالب</label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeStudentModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow">حفظ ومزامنة ✓</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة عرض سجل تواريخ التسميع للطالب -->
+  <div id="historyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 my-8">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <div>
+          <h3 id="historyStudentName" class="text-lg font-extrabold text-emerald-900">سجل التسميع</h3>
+          <p id="historyStudentSub" class="text-xs text-slate-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="historyPrintBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">🖨️ طباعة تقرير الطالب (PDF)</button>
+          <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">✕</button>
+        </div>
+      </div>
+
+      <div id="historyListContainer" class="max-h-96 overflow-y-auto space-y-2">
+        <!-- سجل الجلسات -->
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إعدادات السحابة -->
+  <div id="cloudModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
+        <h3 class="text-base font-extrabold text-emerald-900">☁️ حالة المزامنة السحابية (Firebase Firestore)</h3>
+        <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+        التطبيق مربوط تلقائياً بمشروع <span class="font-bold text-emerald-800">quraan-7cda0</span> لمزامنة بيانات الطلاب وتواريخ التسميع لحظياً بين جميع المعلمين.
+      </p>
+      <textarea id="firebaseConfigInput" rows="6" class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50 mb-3" dir="ltr"></textarea>
+      <div class="flex justify-between gap-2">
+        <button onclick="saveCustomFirebaseConfig()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">تحديث الاتصال</button>
+        <button onclick="resetDefaultFirebaseConfig()" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">استعادة الإعداد الافتراضي</button>
+        <button onclick="closeCloudModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. الإعدادات الأساسية ورمز مرور المعلم
+    // ==========================================
+    const TEACHER_PIN = "2026";
+    let isTeacherMode = sessionStorage.getItem('rafeeq_teacher_auth') === 'true';
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAau3Xu_jSEXx-yziEin8IJGQfPrpkhCCc",
+      authDomain: "quraan-7cda0.firebaseapp.com",
+      projectId: "quraan-7cda0",
+      storageBucket: "quraan-7cda0.firebasestorage.app",
+      messagingSenderId: "141626289898",
+      appId: "1:141626289898:web:9a35dfbfdffdd12c1f7193"
+    };
+
+    // ==========================================
+    // 2. قائمة سور القرآن الكريم (114 سورة)
+    // ==========================================
+    const SURAHS = [
+      { n: 1, name: "الفاتحة", ayahs: 7, juz: 1 }, { n: 2, name: "البقرة", ayahs: 286, juz: 1 },
+      { n: 3, name: "آل عمران", ayahs: 200, juz: 3 }, { n: 4, name: "النساء", ayahs: 176, juz: 4 },
+      { n: 5, name: "المائدة", ayahs: 120, juz: 6 }, { n: 6, name: "الأنعام", ayahs: 165, juz: 7 },
+      { n: 7, name: "الأعراف", ayahs: 206, juz: 8 }, { n: 8, name: "الأنفال", ayahs: 75, juz: 9 },
+      { n: 9, name: "التوبة", ayahs: 129, juz: 10 }, { n: 10, name: "يونس", ayahs: 109, juz: 11 },
+      { n: 11, name: "هود", ayahs: 123, juz: 11 }, { n: 12, name: "يوسف", ayahs: 111, juz: 12 },
+      { n: 13, name: "الرعد", ayahs: 43, juz: 13 }, { n: 14, name: "إبراهيم", ayahs: 52, juz: 13 },
+      { n: 15, name: "الحجر", ayahs: 99, juz: 14 }, { n: 16, name: "النحل", ayahs: 128, juz: 14 },
+      { n: 17, name: "الإسراء", ayahs: 111, juz: 15 }, { n: 18, name: "الكهف", ayahs: 110, juz: 15 },
+      { n: 19, name: "مريم", ayahs: 98, juz: 16 }, { n: 20, name: "طه", ayahs: 135, juz: 16 },
+      { n: 21, name: "الأنبياء", ayahs: 112, juz: 17 }, { n: 22, name: "الحج", ayahs: 78, juz: 17 },
+      { n: 23, name: "المؤمنون", ayahs: 118, juz: 18 }, { n: 24, name: "النور", ayahs: 64, juz: 18 },
+      { n: 25, name: "الفرقان", ayahs: 77, juz: 18 }, { n: 26, name: "الشعراء", ayahs: 227, juz: 19 },
+      { n: 27, name: "النمل", ayahs: 93, juz: 19 }, { n: 28, name: "القصص", ayahs: 88, juz: 20 },
+      { n: 29, name: "العنكبوت", ayahs: 69, juz: 20 }, { n: 30, name: "الروم", ayahs: 60, juz: 21 },
+      { n: 31, name: "لقمان", ayahs: 34, juz: 21 }, { n: 32, name: "السجدة", ayahs: 30, juz: 21 },
+      { n: 33, name: "الأحزاب", ayahs: 73, juz: 21 }, { n: 34, name: "سبأ", ayahs: 54, juz: 22 },
+      { n: 35, name: "فاطر", ayahs: 45, juz: 22 }, { n: 36, name: "يس", ayahs: 83, juz: 22 },
+      { n: 37, name: "الصافات", ayahs: 182, juz: 23 }, { n: 38, name: "ص", ayahs: 88, juz: 23 },
+      { n: 39, name: "الزمر", ayahs: 75, juz: 23 }, { n: 40, name: "غافر", ayahs: 85, juz: 24 },
+      { n: 41, name: "فصلت", ayahs: 54, juz: 24 }, { n: 42, name: "الشورى", ayahs: 53, juz: 25 },
+      { n: 43, name: "الزخرف", ayahs: 89, juz: 25 }, { n: 44, name: "الدخان", ayahs: 59, juz: 25 },
+      { n: 45, name: "الجاثية", ayahs: 37, juz: 25 }, { n: 46, name: "الأحقاف", ayahs: 35, juz: 26 },
+      { n: 47, name: "محمد", ayahs: 38, juz: 26 }, { n: 48, name: "الفتح", ayahs: 29, juz: 26 },
+      { n: 49, name: "الحجرات", ayahs: 18, juz: 26 }, { n: 50, name: "ق", ayahs: 45, juz: 26 },
+      { n: 51, name: "الذاريات", ayahs: 60, juz: 26 }, { n: 52, name: "الطور", ayahs: 49, juz: 27 },
+      { n: 53, name: "النجم", ayahs: 62, juz: 27 }, { n: 54, name: "القمر", ayahs: 55, juz: 27 },
+      { n: 55, name: "الرحمن", ayahs: 78, juz: 27 }, { n: 56, name: "الواقعة", ayahs: 96, juz: 27 },
+      { n: 57, name: "الحديد", ayahs: 29, juz: 27 }, { n: 58, name: "المجادلة", ayahs: 22, juz: 28 },
+      { n: 59, name: "الحشر", ayahs: 24, juz: 28 }, { n: 60, name: "الممتحنة", ayahs: 13, juz: 28 },
+      { n: 61, name: "الصف", ayahs: 14, juz: 28 }, { n: 62, name: "الجمعة", ayahs: 11, juz: 28 },
+      { n: 63, name: "المنافقون", ayahs: 11, juz: 28 }, { n: 64, name: "التغابن", ayahs: 18, juz: 28 },
+      { n: 65, name: "الطلاق", ayahs: 12, juz: 28 }, { n: 66, name: "التحريم", ayahs: 12, juz: 28 },
+      { n: 67, name: "الملك", ayahs: 30, juz: 29 }, { n: 68, name: "القلم", ayahs: 52, juz: 29 },
+      { n: 69, name: "الحاقة", ayahs: 52, juz: 29 }, { n: 70, name: "المعارج", ayahs: 44, juz: 29 },
+      { n: 71, name: "نوح", ayahs: 28, juz: 29 }, { n: 72, name: "الجن", ayahs: 28, juz: 29 },
+      { n: 73, name: "المزمل", ayahs: 20, juz: 29 }, { n: 74, name: "المدثر", ayahs: 56, juz: 29 },
+      { n: 75, name: "القيامة", ayahs: 40, juz: 29 }, { n: 76, name: "الإنسان", ayahs: 31, juz: 29 },
+      { n: 77, name: "المرسلات", ayahs: 50, juz: 29 }, { n: 78, name: "النبأ", ayahs: 40, juz: 30 },
+      { n: 79, name: "النازعات", ayahs: 46, juz: 30 }, { n: 80, name: "عبس", ayahs: 42, juz: 30 },
+      { n: 81, name: "التكوير", ayahs: 29, juz: 30 }, { n: 82, name: "الانفطار", ayahs: 19, juz: 30 },
+      { n: 83, name: "المطففين", ayahs: 36, juz: 30 }, { n: 84, name: "الانشقاق", ayahs: 25, juz: 30 },
+      { n: 85, name: "البروج", ayahs: 22, juz: 30 }, { n: 86, name: "الطارق", ayahs: 17, juz: 30 },
+      { n: 87, name: "الأعلى", ayahs: 19, juz: 30 }, { n: 88, name: "الغاشية", ayahs: 26, juz: 30 },
+      { n: 89, name: "الفجر", ayahs: 30, juz: 30 }, { n: 90, name: "البلد", ayahs: 20, juz: 30 },
+      { n: 91, name: "الشمس", ayahs: 15, juz: 30 }, { n: 92, name: "الليل", ayahs: 21, juz: 30 },
+      { n: 93, name: "الضحى", ayahs: 11, juz: 30 }, { n: 94, name: "الشرح", ayahs: 8, juz: 30 },
+      { n: 95, name: "التين", ayahs: 8, juz: 30 }, { n: 96, name: "العلق", ayahs: 19, juz: 30 },
+      { n: 97, name: "القدر", ayahs: 5, juz: 30 }, { n: 98, name: "البينة", ayahs: 8, juz: 30 },
+      { n: 99, name: "الزلزلة", ayahs: 8, juz: 30 }, { n: 100, name: "العاديات", ayahs: 11, juz: 30 },
+      { n: 101, name: "القارعة", ayahs: 11, juz: 30 }, { n: 102, name: "التكاثر", ayahs: 8, juz: 30 },
+      { n: 103, name: "العصر", ayahs: 3, juz: 30 }, { n: 104, name: "الهمزة", ayahs: 9, juz: 30 },
+      { n: 105, name: "الفيل", ayahs: 5, juz: 30 }, { n: 106, name: "قريش", ayahs: 4, juz: 30 },
+      { n: 107, name: "الماعون", ayahs: 7, juz: 30 }, { n: 108, name: "الكوثر", ayahs: 3, juz: 30 },
+      { n: 109, name: "الكافرون", ayahs: 6, juz: 30 }, { n: 110, name: "النصر", ayahs: 3, juz: 30 },
+      { n: 111, name: "المسد", ayahs: 5, juz: 30 }, { n: 112, name: "الإخلاص", ayahs: 4, juz: 30 },
+      { n: 113, name: "الفلق", ayahs: 5, juz: 30 }, { n: 114, name: "الناس", ayahs: 6, juz: 30 }
+    ];
+
+    let students = [];
+    let db = null;
+    let isCloudConnected = false;
+
+    function getTodayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    // ==========================================
+    // 3. تهيئة Firebase والمزامنة الفورية
+    // ==========================================
+    function initFirebase() {
+      let config = DEFAULT_FIREBASE_CONFIG;
+      const saved = localStorage.getItem('rafeeq_firebase_config');
+      if (saved) {
+        try { config = JSON.parse(saved); } catch (e) {}
+      }
+      document.getElementById('firebaseConfigInput').value = JSON.stringify(config, null, 2);
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(config);
+        }
+        db = firebase.firestore();
+        db.collection('rafeeq_students').orderBy('updatedAt', 'desc').onSnapshot(
+          (snapshot) => {
+            students = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            localStorage.setItem('rafeeq_students_backup', JSON.stringify(students));
+            setCloudStatus(true);
+            refreshUI();
+          },
+          (error) => {
+            console.warn("Firestore listener error:", error);
+            loadLocalFallback();
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        loadLocalFallback();
+      }
+    }
+
+    function loadLocalFallback() {
+      setCloudStatus(false);
+      const localData = localStorage.getItem('rafeeq_students_backup');
+      if (localData) {
+        try { students = JSON.parse(localData); } catch (e) { students = []; }
+      }
+      refreshUI();
+    }
+
+    function setCloudStatus(connected) {
+      isCloudConnected = connected;
+      const dot = document.getElementById('cloudDot');
+      const text = document.getElementById('cloudText');
+      if (connected) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+        text.textContent = "متصل بالسحابة - مزامنة فورية للجميع";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+        text.textContent = "وضع محلي (تحقق من الإنترنت)";
+      }
+    }
+
+    // ==========================================
+    // 4. إدارة وضع المعلم (PIN)
+    // ==========================================
+    function updateTeacherUI() {
+      const btn = document.getElementById('teacherModeBtn');
+      const icon = document.getElementById('teacherLockIcon');
+      const text = document.getElementById('teacherModeText');
+      const addBtn = document.getElementById('addStudentBtn');
+      const importLabel = document.getElementById('importDataLabel');
+
+      if (isTeacherMode) {
+        btn.className = "flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold text-xs md:text-sm shadow transition";
+        icon.textContent = "🔓";
+        text.textContent = "وضع المعلم مفعّل (اضغط للقفل)";
+        addBtn.classList.remove('hidden');
+        importLabel.classList.remove('hidden');
+      } else {
+        btn.className = "flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-xs md:text-sm shadow transition";
+        icon.textContent = "🔒";
+        text.textContent = "وضع المشاهدة (دخول المعلم)";
+        addBtn.classList.add('hidden');
+        importLabel.classList.add('hidden');
+      }
+    }
+
+    function toggleTeacherMode() {
+      if (isTeacherMode) {
+        isTeacherMode = false;
+        sessionStorage.removeItem('rafeeq_teacher_auth');
+        updateTeacherUI();
+        renderStudents();
+      } else {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinError').classList.add('hidden');
+        document.getElementById('pinModal').classList.remove('hidden');
+        document.getElementById('pinModal').classList.add('flex');
+        setTimeout(() => document.getElementById('pinInput').focus(), 100);
+      }
+    }
+
+    function verifyTeacherPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === TEACHER_PIN) {
+        isTeacherMode = true;
+        sessionStorage.setItem('rafeeq_teacher_auth', 'true');
+        closePinModal();
+        updateTeacherUI();
+        renderStudents();
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+      document.getElementById('pinModal').classList.remove('flex');
+    }
+
+    // ==========================================
+    // 5. إدارة السور والنماذج وتواريخ التسميع
+    // ==========================================
+    function populateSurahSelect() {
+      const sel = document.getElementById('currentSurah');
+      sel.innerHTML = SURAHS.map(s =>
+        `<option value="${s.n}">${s.n}. سورة ${s.name} (${s.ayahs} آية - جزء ${s.juz})</option>`
+      ).join('');
+    }
+
+    function onSurahChange() {
+      const surahNum = parseInt(document.getElementById('currentSurah').value, 10);
+      const surah = SURAHS.find(s => s.n === surahNum);
+      const ayahInput = document.getElementById('currentAyah');
+      if (surah) {
+        ayahInput.max = surah.ayahs;
+        if (parseInt(ayahInput.value, 10) > surah.ayahs) {
+          ayahInput.value = surah.ayahs;
+        }
+      }
+    }
+
+    function quickIncrementAyah(step) {
+      const surahNum = parseInt(document.getElementById('currentSurah').value, 10);
+      const surah = SURAHS.find(s => s.n === surahNum);
+      const ayahInput = document.getElementById('currentAyah');
+      let next = (parseInt(ayahInput.value, 10) || 0) + step;
+      if (surah && next > surah.ayahs) next = surah.ayahs;
+      ayahInput.value = next;
+    }
+
+    function completeCurrentSurah() {
+      const surahNum = parseInt(document.getElementById('currentSurah').value, 10);
+      const surah = SURAHS.find(s => s.n === surahNum);
+      if (surah) {
+        document.getElementById('currentAyah').value = surah.ayahs;
+      }
+    }
+
+    function openStudentModal(studentId = null) {
+      if (!isTeacherMode) return;
+      const modal = document.getElementById('studentModal');
+      document.getElementById('studentForm').reset();
+      document.getElementById('recitationDate').value = getTodayISO();
+      document.getElementById('logSessionCheck').checked = true;
+
+      if (studentId) {
+        const st = students.find(s => s.id === studentId);
+        if (!st) return;
+        document.getElementById('modalTitle').textContent = `تحديث حفظ وتسميع: ${st.name}`;
+        document.getElementById('studentId').value = st.id;
+        document.getElementById('studentName').value = st.name;
+        document.getElementById('studentGroup').value = st.group || '';
+        document.getElementById('currentSurah').value = st.surahNumber || 1;
+        document.getElementById('currentAyah').value = st.ayahNumber || 1;
+        document.getElementById('revisionNotes').value = st.revisionNotes || '';
+        document.getElementById('recitationRating').value = st.rating || 'ممتاز';
+        document.getElementById('recitationDate').value = getTodayISO();
+      } else {
+        document.getElementById('modalTitle').textContent = 'تسجيل طالب جديد';
+        document.getElementById('studentId').value = '';
+        document.getElementById('currentSurah').value = 114;
+        document.getElementById('currentAyah').value = 1;
+      }
+      onSurahChange();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStudentModal() {
+      document.getElementById('studentModal').classList.add('hidden');
+      document.getElementById('studentModal').classList.remove('flex');
+    }
+
+    async function saveStudent(e) {
+      e.preventDefault();
+      if (!isTeacherMode) return;
+
+      const id = document.getElementById('studentId').value;
+      const name = document.getElementById('studentName').value.trim();
+      const group = document.getElementById('studentGroup').value.trim() || 'الحلقة العامة';
+      const surahNumber = parseInt(document.getElementById('currentSurah').value, 10);
+      const surahObj = SURAHS.find(s => s.n === surahNumber) || SURAHS[0];
+      const ayahNumber = Math.min(Math.max(1, parseInt(document.getElementById('currentAyah').value, 10) || 1), surahObj.ayahs);
+      const revisionNotes = document.getElementById('revisionNotes').value.trim();
+      const rating = document.getElementById('recitationRating').value;
+      const recitationDate = document.getElementById('recitationDate').value || getTodayISO();
+      const shouldLogSession = document.getElementById('logSessionCheck').checked;
+
+      const existing = id ? students.find(s => s.id === id) : null;
+      let history = existing && Array.isArray(existing.history) ? [...existing.history] : [];
+
+      if (shouldLogSession) {
+        history.unshift({
+          date: recitationDate,
+          surahName: surahObj.name,
+          surahNumber: surahObj.n,
+          ayahNumber: ayahNumber,
+          totalAyahs: surahObj.ayahs,
+          revision: revisionNotes || '-',
+          rating: rating
+        });
+      }
+
+      const payload = {
+        name,
+        group,
+        surahNumber: surahObj.n,
+        surahName: surahObj.name,
+        juz: surahObj.juz,
+        ayahNumber,
+        totalAyahs: surahObj.ayahs,
+        revisionNotes,
+        rating,
+        lastRecitationDate: recitationDate,
+        history,
+        updatedAt: Date.now()
+      };
+
+      closeStudentModal();
+
+      if (db && isCloudConnected) {
+        if (id) {
+          await db.collection('rafeeq_students').doc(id).set(payload, { merge: true });
+        } else {
+          await db.collection('rafeeq_students').add(payload);
+        }
+      } else {
+        if (id) {
+          const idx = students.findIndex(s => s.id === id);
+          if (idx > -1) students[idx] = { id, ...payload };
+        } else {
+          students.unshift({ id: 'local_' + Date.now(), ...payload });
+        }
+        localStorage.setItem('rafeeq_students_backup', JSON.stringify(students));
+        refreshUI();
+      }
+    }
+
+    async function deleteStudent(id, name) {
+      if (!isTeacherMode) return;
+      if (!confirm(`هل أنت متأكد من حذف سجل الطالب "${name}" نهائياً؟`)) return;
+
+      if (db && isCloudConnected) {
+        await db.collection('rafeeq_students').doc(id).delete();
+      } else {
+        students = students.filter(s => s.id !== id);
+        localStorage.setItem('rafeeq_students_backup', JSON.stringify(students));
+        refreshUI();
+      }
+    }
+
+    // ==========================================
+    // 6. عرض البطاقات وسجل تواريخ التسميع
+    // ==========================================
+    function refreshUI() {
+      updateTeacherUI();
+      updateGroupFilter();
+      updateStats();
+      renderStudents();
+    }
+
+    function updateGroupFilter() {
+      const sel = document.getElementById('groupFilter');
+      const currentVal = sel.value;
+      const groups = [...new Set(students.map(s => s.group).filter(Boolean))];
+      sel.innerHTML = `<option value="all">جميع الحلقات (${students.length})</option>` +
+        groups.map(g => `<option value="${g}">${g}</option>`).join('');
+      if (groups.includes(currentVal)) sel.value = currentVal;
+    }
+
+    function updateStats() {
+      document.getElementById('statTotalStudents').textContent = students.length;
+      if (students.length === 0) {
+        document.getElementById('statAvgProgress').textContent = '0%';
+        document.getElementById('statTotalSessions').textContent = '0';
+        document.getElementById('statTodaySessions').textContent = '0';
+        return;
+      }
+
+      const avg = Math.round(students.reduce((acc, s) => {
+        const pct = s.totalAyahs ? Math.min(100, Math.round((s.ayahNumber / s.totalAyahs) * 100)) : 0;
+        return acc + pct;
+      }, 0) / students.length);
+
+      const today = getTodayISO();
+      let totalSessions = 0;
+      let todaySessions = 0;
+
+      students.forEach(s => {
+        const hist = Array.isArray(s.history) ? s.history : [];
+        totalSessions += hist.length;
+        todaySessions += hist.filter(h => h.date === today).length;
+      });
+
+      document.getElementById('statAvgProgress').textContent = `${avg}%`;
+      document.getElementById('statTotalSessions').textContent = totalSessions;
+      document.getElementById('statTodaySessions').textContent = todaySessions;
+    }
+
+    function renderStudents() {
+      const grid = document.getElementById('studentsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const grp = document.getElementById('groupFilter').value;
+
+      const filtered = students.filter(s => {
+        const matchesQuery = !q || (s.name && s.name.toLowerCase().includes(q)) || (s.group && s.group.toLowerCase().includes(q));
+        const matchesGroup = grp === 'all' || s.group === grp;
+        return matchesQuery && matchesGroup;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(st => {
+        const pct = st.totalAyahs ? Math.min(100, Math.round((st.ayahNumber / st.totalAyahs) * 100)) : 0;
+        const lastDate = st.lastRecitationDate || 'غير محدد';
+        const historyCount = Array.isArray(st.history) ? st.history.length : 0;
+
+        return `
+          <div class="student-card bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-800">${st.name}</h3>
+                  <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    ${st.group || 'الحلقة العامة'}
+                  </span>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                  ${st.rating || 'ممتاز'}
+                </span>
+              </div>
+
+              <!-- تاريخ آخر تسميع -->
+              <div class="mb-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                <span class="text-slate-600 font-medium">📅 تاريخ آخر تسميع:</span>
+                <span class="font-extrabold text-emerald-900" dir="ltr">${lastDate}</span>
+              </div>
+
+              <!-- السورة والآية -->
+              <div class="space-y-1.5 mb-3">
+                <div class="flex justify-between text-xs font-bold">
+                  <span class="text-slate-700">سورة ${st.surahName} (الجزء ${st.juz || 1})</span>
+                  <span class="text-emerald-700">آية ${st.ayahNumber} من ${st.totalAyahs} (${pct}%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-l from-emerald-600 to-teal-500 rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              ${st.revisionNotes ? `
+                <div class="text-xs text-slate-600 bg-amber-50/50 border border-amber-100 rounded-xl px-3 py-2 mb-3">
+                  <span class="font-bold text-amber-900">المراجعة:</span> ${st.revisionNotes}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- أزرار التحكم والطباعة -->
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 no-print">
+              <div class="flex items-center gap-1.5">
+                <button onclick="openHistoryModal('${st.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                  📜 السجل (${historyCount})
+                </button>
+                <button onclick="printSingleStudentPDF('${st.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
+                  🖨️ تقرير PDF
+                </button>
+              </div>
+
+              ${isTeacherMode ? `
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openStudentModal('${st.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                    ✏️ تسميع / تحديث
+                  </button>
+                  <button onclick="deleteStudent('${st.id}', '${st.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                    🗑️
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openHistoryModal(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+
+      document.getElementById('historyStudentName').textContent = `سجل تواريخ التسميع: ${st.name}`;
+      document.getElementById('historyStudentSub').textContent = `${st.group || 'الحلقة العامة'} — السورة الحالية: ${st.surahName} (آية ${st.ayahNumber})`;
+      document.getElementById('historyPrintBtn').onclick = () => printSingleStudentPDF(studentId);
+
+      const list = document.getElementById('historyListContainer');
+      const hist = Array.isArray(st.history) ? st.history : [];
+
+      if (hist.length === 0) {
+        list.innerHTML = `<p class="text-center text-sm text-slate-500 py-6">لا توجد جلسات تسميع مسجلة في السجل التاريخي بعد.</p>`;
+      } else {
+        list.innerHTML = hist.map((item, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-1 rounded-lg bg-emerald-800 text-white font-bold" dir="ltr">${item.date}</span>
+              <span class="font-extrabold text-slate-800">سورة ${item.surahName} (حتى آية ${item.ayahNumber})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-600">المراجعة: ${item.revision || '-'}</span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold">${item.rating}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('historyModal').classList.remove('hidden');
+      document.getElementById('historyModal').classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+      document.getElementById('historyModal').classList.remove('flex');
+    }
+
+    // ==========================================
+    // 7. الطباعة إلى PDF (كشف عام + تقرير طالب فردي)
+    // ==========================================
+    function printAllStudentsPDF() {
+      document.body.classList.remove('print-single-mode');
+      document.getElementById('printDateHeader').textContent = `تاريخ الطباعة: ${getTodayISO()}`;
+      window.print();
+    }
+
+    function printSingleStudentPDF(studentId) {
+      const st = students.find(s => s.id === studentId);
+      if (!st) return;
+
+      const pct = st.totalAyahs ? Math.min(100, Math.round((st.ayahNumber / st.totalAyahs) * 100)) : 0;
+      const hist = Array.isArray(st.history) ? st.history : [];
+
+      const printArea = document.getElementById('singleStudentPrintArea');
+      printArea.innerHTML = `
+        <div class="border-2 border-emerald-800 rounded-2xl p-6">
+          <div class="flex items-center justify-between border-b-2 border-emerald-800 pb-4 mb-5">
+            <div>
+              <h1 class="quran-title text-3xl font-bold text-emerald-900">رفيق الحفظ — نباتاً حسناً</h1>
+              <p class="text-sm text-slate-600 mt-1">تقرير متابعة حفظ القرآن الكريم وسجل تواريخ التسميع</p>
+            </div>
+            <div class="text-left text-xs text-slate-600">
+              <p class="font-bold">تاريخ إصدار التقرير:</p>
+              <p dir="ltr" class="font-mono text-sm">${getTodayISO()}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 bg-emerald-50 p-4 rounded-xl border border-emerald-200 mb-6 text-sm">
+            <div><span class="font-bold text-emerald-950">اسم الطالب:</span> ${st.name}</div>
+            <div><span class="font-bold text-emerald-950">الحلقة:</span> ${st.group || 'الحلقة العامة'}</div>
+            <div><span class="font-bold text-emerald-950">السورة الحالية:</span> سورة ${st.surahName} (الجزء ${st.juz || 1})</div>
+            <div><span class="font-bold text-emerald-950">مقدار الحفظ بالسورة:</span> آية ${st.ayahNumber} من ${st.totalAyahs} (${pct}%)</div>
+            <div><span class="font-bold text-emerald-950">تاريخ آخر تسميع:</span> <span dir="ltr">${st.lastRecitationDate || '-'}</span></div>
+            <div><span class="font-bold text-emerald-950">التقدير العام:</span> ${st.rating || 'ممتاز'}</div>
+            <div class="col-span-2"><span class="font-bold text-emerald-950">ملاحظات المراجعة:</span> ${st.revisionNotes || 'لا يوجد'}</div>
+          </div>
+
+          <h2 class="text-base font-extrabold text-emerald-900 mb-3">سجل جلسات وتواريخ التسميع (${hist.length} جلسة):</h2>
+          <table class="w-full border-collapse border border-slate-300 text-xs text-right">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 p-2">#</th>
+                <th class="border border-slate-300 p-2">تاريخ التسميع</th>
+                <th class="border border-slate-300 p-2">السورة</th>
+                <th class="border border-slate-300 p-2">الآية</th>
+                <th class="border border-slate-300 p-2">المراجعة</th>
+                <th class="border border-slate-300 p-2">التقدير</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${hist.length > 0 ? hist.map((h, i) => `
+                <tr>
+                  <td class="border border-slate-300 p-2">${i + 1}</td>
+                  <td class="border border-slate-300 p-2 font-bold" dir="ltr">${h.date}</td>
+                  <td class="border border-slate-300 p-2">سورة ${h.surahName}</td>
+                  <td class="border border-slate-300 p-2">آية ${h.ayahNumber}</td>
+                  <td class="border border-slate-300 p-2">${h.revision || '-'}</td>
+                  <td class="border border-slate-300 p-2 font-bold">${h.rating}</td>
+                </tr>
+              `).join('') : `
+                <tr>
+                  <td colspan="6" class="border border-slate-300 p-4 text-center text-slate-500">لا توجد جلسات مسجلة في السجل بعد</td>
+                </tr>
+              `}
+            </tbody>
+          </table>
+
+          <div class="mt-10 pt-4 border-t border-slate-300 flex justify-between text-xs text-slate-600">
+            <span>توقيع معلم الحلقة: ............................</span>
+            <span>ختم الإدارة / المركز: ............................</span>
+          </div>
+        </div>
+      `;
+
+      document.body.classList.add('print-single-mode');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-single-mode'), 500);
+    }
+
+    // ==========================================
+    // 8. النسخ الاحتياطي وإعدادات السحابة
+    // ==========================================
+    function exportDataJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(students, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute("href", dataStr);
+      a.setAttribute("download", `rafeeq-hifz-backup-${getTodayISO()}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function importDataJSON(event) {
+      if (!isTeacherMode) return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error("صيغة غير صالحة");
+          if (db && isCloudConnected) {
+            for (const st of imported) {
+              const { id, ...cleanData } = st;
+              await db.collection('rafeeq_students').add({ ...cleanData, updatedAt: Date.now() });
+            }
+          } else {
+            students = [...imported, ...students];
+            localStorage.setItem('rafeeq_students_backup', JSON.stringify(students));
+            refreshUI();
+          }
+          alert("تم استيراد البيانات بنجاح!");
+        } catch (err) {
+          alert("تعذر قراءة الملف. تأكد أنه ملف نسخة احتياطية بصيغة JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openCloudModal() {
+      document.getElementById('cloudModal').classList.remove('hidden');
+      document.getElementById('cloudModal').classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      document.getElementById('cloudModal').classList.add('hidden');
+      document.getElementById('cloudModal').classList.remove('flex');
+    }
+
+    function saveCustomFirebaseConfig() {
+      try {
+        const parsed = JSON.parse(document.getElementById('firebaseConfigInput').value);
+        localStorage.setItem('rafeeq_firebase_config', JSON.stringify(parsed));
+        location.reload();
+      } catch (e) {
+        alert("تأكد من صحة صيغة JSON المدخلة.");
+      }
+    }
+
+    function resetDefaultFirebaseConfig() {
+      localStorage.removeItem('rafeeq_firebase_config');
+      location.reload();
+    }
+
+    // التشغيل عند تحميل الصفحة
+    populateSurahSelect();
+    updateTeacherUI();
+    initFirebase();
+  </script>
+</body>
+</html>
