@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>رفيق الحفظ | مجموعة فتيات مسجد ابن تيمية</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         :root {
             --emerald-950: #022c22;
@@ -239,6 +240,11 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .btn-amber { background: var(--amber-400); color: var(--emerald-950); }
@@ -568,6 +574,7 @@
             background: var(--stone-50);
             border-top: 1px solid var(--stone-200);
             display: flex;
+            flex-wrap: wrap;
             justify-content: flex-end;
             gap: 10px;
         }
@@ -684,16 +691,9 @@
                 box-shadow: none !important;
                 border-radius: 0 !important;
             }
-            table {
-                page-break-inside: auto;
-            }
-            tr {
-                page-break-inside: avoid;
-                page-break-after: auto;
-            }
-            thead {
-                display: table-header-group;
-            }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            thead { display: table-header-group; }
         }
     </style>
 </head>
@@ -1030,7 +1030,8 @@
             </div>
             <div class="modal-footer no-print">
                 <button type="button" id="cancelReportBtn" class="btn btn-light">إغلاق</button>
-                <button type="button" id="downloadPdfBtn" class="btn btn-emerald">حفظ كملف PDF / طباعة</button>
+                <button type="button" id="printReportBtn" class="btn btn-light">طباعة</button>
+                <button type="button" id="downloadPdfBtn" class="btn btn-emerald">تنزيل كملف PDF</button>
             </div>
         </div>
     </div>
@@ -1483,7 +1484,7 @@
             `).join('');
         }
 
-        // التقارير
+        // التقارير وتوليد PDF مباشرة
         function openReportModal(stuId) {
             state.reportStudentId = stuId || state.activeStudentId;
             if (!state.reportStudentId) return;
@@ -1583,6 +1584,39 @@
                 </div>
                 ${rowsHtml}
             `;
+        }
+
+        async function downloadReportAsPdf(btn) {
+            const stu = state.students.find(s => s.id === state.reportStudentId) || getActiveStudent();
+            const element = document.getElementById('printableReportArea');
+            if (!element) return;
+
+            const safeName = (stu ? stu.name : 'طالبة').replace(/\s+/g, '_');
+            const filename = `تقرير_${safeName}_${nowLocalISO().slice(0, 10)}.pdf`;
+
+            if (typeof window.html2pdf === 'function') {
+                const origText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'جاري إنشاء PDF...';
+                try {
+                    const opt = {
+                        margin: 10,
+                        filename: filename,
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2, useCORS: true, logging: false },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                    };
+                    await window.html2pdf().set(opt).from(element).save();
+                    showToast('تم تنزيل ملف PDF بنجاح');
+                } catch (err) {
+                    window.print();
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                }
+            } else {
+                window.print();
+            }
         }
 
         // ربط الأحداث الفورية
@@ -1845,8 +1879,12 @@
                 setReportType(target.dataset.reportType);
                 return;
             }
+            if (target.id === 'printReportBtn') {
+                window.print();
+                return;
+            }
             if (target.id === 'downloadPdfBtn') {
-                setTimeout(() => window.print(), 100);
+                await downloadReportAsPdf(target);
                 return;
             }
 
