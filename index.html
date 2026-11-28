@@ -641,6 +641,24 @@
                 grid-template-columns: 340px 1fr;
             }
         }
+
+        /* Print Styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printableReportArea, #printableReportArea * {
+                visibility: visible;
+            }
+            #printableReportArea {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                max-width: 100% !important;
+                padding: 20px !important;
+                background: #fff !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -712,7 +730,7 @@
         <div id="view-student">
             <div id="emptyStateContainer" class="card" style="text-align: center; padding: 40px 20px;">
                 <h2 id="emptyStateTitle" style="margin-bottom: 8px;">جاري تحميل بيانات الطالبات من السحابة...</h2>
-                <p id="emptyStateDesc" style="color: var(--slate-500); margin-bottom: 18px;">يرجى الانتظار لحظة أو التأكد من رفع الصفحة على رابط GitHub المرتبط بـ Firebase.</p>
+                <p id="emptyStateDesc" style="color: var(--slate-500); margin-bottom: 18px;">يرجى الانتظار لحظة حتى يكتمل جلب البيانات من Firebase.</p>
                 <button type="button" id="btnAddFirstStudent" class="btn btn-emerald teacher-only-control hidden">+ إضافة أول طالبة في السحابة</button>
             </div>
 
@@ -1121,7 +1139,7 @@
         }
 
         function esc(str) {
-            return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+            return String(str || '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
         }
 
         function getActiveStudent() {
@@ -1607,6 +1625,9 @@
                 if (typeof state.cloudSaveSettings === 'function') {
                     await state.cloudSaveSettings();
                 }
+                if (typeof state.cloudManualRefresh === 'function') {
+                    await state.cloudManualRefresh();
+                }
                 showToast('تم حفظ الإعدادات في السحابة');
                 return;
             }
@@ -1889,10 +1910,9 @@
     })();
     </script>
 
-    <!-- وحدة المزامنة السحابية الخالصة عبر Firebase Firestore -->
+    <!-- وحدة المزامنة السحابية المباشرة عبر Firebase Firestore (بدون Auth) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const FIREBASE_CONFIG = {
@@ -1920,28 +1940,39 @@
             return doc(db, 'artifacts', getRoomId(), 'public', 'data', 'meta', 'settings');
         }
 
-        function translateFirebaseError(err) {
-            const code = (err && err.code) || '';
-            if (code.includes('unauthorized-domain')) {
-                return 'هذا الرابط غير مضاف في Authorized domains داخل Firebase. ارفع الملف على رابط GitHub الخاص بك.';
-            }
-            if (code.includes('operation-not-allowed')) {
-                return 'يرجى تفعيل الدخول المجهول (Anonymous) في قسم Authentication داخل لوحة تحكم Firebase.';
-            }
-            if (code.includes('permission-denied')) {
-                return 'قواعد الأمان (Firestore Rules) تمنع القراءة أو الكتابة حالياً.';
-            }
-            return `تعذر الاتصال بـ Firebase (${code || err.message || 'تحقق من الإنترنت'})`;
+        function startStudentsListener() {
+            if (unsubscribe) unsubscribe();
+            unsubscribe = onSnapshot(getStudentsCollection(), (querySnap) => {
+                const remoteList = [];
+                querySnap.forEach((d) => {
+                    const val = d.data();
+                    if (val && val.name) {
+                        remoteList.push({ ...val, id: d.id });
+                    }
+                });
+
+                remoteList.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+                state.students = remoteList;
+
+                if (state.students.length > 0 && !state.students.find(s => s.id === state.activeStudentId)) {
+                    state.activeStudentId = state.students[0].id;
+                } else if (state.students.length === 0) {
+                    state.activeStudentId = null;
+                }
+
+                window.renderAll();
+                window.updateSyncStatus('online', `متصل بـ Firebase (${state.students.length} طالبة)`);
+            }, (err) => {
+                state.cloudReady = false;
+                window.updateSyncStatus('error', 'خطأ في المزامنة', err.message || err.code);
+            });
         }
 
         async function initFirebaseSync() {
             try {
                 window.updateSyncStatus('syncing', 'جاري الاتصال بـ Firebase...');
                 const app = initializeApp(FIREBASE_CONFIG);
-                const auth = getAuth(app);
                 db = getFirestore(app);
-
-                await signInAnonymously(auth);
                 state.cloudReady = true;
 
                 // جلب الإعدادات السحابية إن وجدت
@@ -1952,32 +1983,8 @@
                     }
                 } catch (e) {}
 
-                // الاستماع اللحظي لبيانات الطالبات من السحابة
-                if (unsubscribe) unsubscribe();
-                unsubscribe = onSnapshot(getStudentsCollection(), (querySnap) => {
-                    const remoteList = [];
-                    querySnap.forEach((d) => {
-                        const val = d.data();
-                        if (val && val.name) {
-                            remoteList.push({ ...val, id: d.id });
-                        }
-                    });
-
-                    remoteList.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-                    state.students = remoteList;
-
-                    if (state.students.length > 0 && !state.students.find(s => s.id === state.activeStudentId)) {
-                        state.activeStudentId = state.students[0].id;
-                    } else if (state.students.length === 0) {
-                        state.activeStudentId = null;
-                    }
-
-                    window.renderAll();
-                    window.updateSyncStatus('online', `متصل بـ Firebase (${state.students.length} طالبة)`);
-                }, (err) => {
-                    state.cloudReady = false;
-                    window.updateSyncStatus('error', 'خطأ في المزامنة', translateFirebaseError(err));
-                });
+                // بدء الاستماع الفوري لبيانات الطالبات
+                startStudentsListener();
 
                 state.cloudSaveStudent = async function(stuObj) {
                     if (!db || !stuObj) return;
@@ -1986,7 +1993,7 @@
                         await setDoc(doc(getStudentsCollection(), String(stuObj.id)), stuObj);
                         window.updateSyncStatus('online', `متصل بـ Firebase (${state.students.length} طالبة)`);
                     } catch (err) {
-                        window.updateSyncStatus('error', 'فشل الحفظ', translateFirebaseError(err));
+                        window.updateSyncStatus('error', 'فشل الحفظ', err.message || err.code);
                     }
                 };
 
@@ -1995,7 +2002,7 @@
                     try {
                         await deleteDoc(doc(getStudentsCollection(), String(stuId)));
                     } catch (err) {
-                        window.updateSyncStatus('error', 'فشل الحذف', translateFirebaseError(err));
+                        window.updateSyncStatus('error', 'فشل الحذف', err.message || err.code);
                     }
                 };
 
@@ -2004,7 +2011,7 @@
                     try {
                         await setDoc(getSettingsDoc(), state.settings);
                     } catch (err) {
-                        window.updateSyncStatus('error', 'فشل حفظ الإعدادات', translateFirebaseError(err));
+                        window.updateSyncStatus('error', 'فشل حفظ الإعدادات', err.message || err.code);
                     }
                 };
 
@@ -2015,6 +2022,7 @@
                     }
                     try {
                         window.updateSyncStatus('syncing', 'جاري تحديث البيانات...');
+                        startStudentsListener();
                         const snap = await getDocs(getStudentsCollection());
                         const remoteList = [];
                         snap.forEach((d) => {
@@ -2030,13 +2038,13 @@
                         window.updateSyncStatus('online', `متصل بـ Firebase (${state.students.length} طالبة)`);
                         window.showToast('تم تحديث البيانات من Firebase بنجاح');
                     } catch (err) {
-                        window.updateSyncStatus('error', 'تعذرت المزامنة', translateFirebaseError(err));
+                        window.updateSyncStatus('error', 'تعذرت المزامنة', err.message || err.code);
                     }
                 };
 
             } catch (err) {
                 state.cloudReady = false;
-                window.updateSyncStatus('error', 'غير متصل بالسحابة', translateFirebaseError(err));
+                window.updateSyncStatus('error', 'غير متصل بالسحابة', err.message || err.code);
             }
         }
 
