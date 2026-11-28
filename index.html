@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>رفيق الحفظ | مجموعة فتيات مسجد ابن تيمية</title>
+    <title>رفيق الحفظ | نباتاً حسناً - مسجد ابن تيمية</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         :root {
@@ -709,7 +709,7 @@
                     <div>
                         <div class="brand-title">
                             <span>رفيق الحفظ</span>
-                            <span id="halaqaTitleBadge" class="badge-halaqa">مجموعة فتيات مسجد ابن تيمية</span>
+                            <span id="halaqaTitleBadge" class="badge-halaqa">نباتاً حسناً - مسجد ابن تيمية</span>
                             <button type="button" id="syncStatusBtn" class="sync-badge" title="اضغط لتحديث المزامنة من السحابة">
                                 <span class="sync-dot"></span>
                                 <span id="syncStatusText">جاري جلب البيانات من Firebase...</span>
@@ -1089,7 +1089,7 @@
             logoImg.onerror = function() { this.onerror = null; this.src = FALLBACK_LOGO; };
         }
 
-        // حالة التطبيق السحابية بالكامل (بدون أي حفظ محلي)
+        // حالة التطبيق السحابية بالكامل
         const state = window.AppState = {
             students: [],
             activeStudentId: null,
@@ -1103,7 +1103,7 @@
             cloudReady: false,
             settings: {
                 teacherPin: '1234',
-                halaqaName: 'مجموعة فتيات مسجد ابن تيمية',
+                halaqaName: 'نباتاً حسناً - مسجد ابن تيمية',
                 roomId: 'ibn-taymiyyah-girls'
             },
             cloudSaveStudent: null,
@@ -1215,6 +1215,7 @@
 
         function updateTeacherUI() {
             document.getElementById('halaqaTitleBadge').textContent = state.settings.halaqaName;
+            document.title = `رفيق الحفظ | ${state.settings.halaqaName}`;
             document.getElementById('viewOnlyBanner').classList.toggle('hidden', state.isTeacher);
             document.getElementById('teacherLoginBtn').classList.toggle('hidden', state.isTeacher);
 
@@ -2056,7 +2057,11 @@
                 try {
                     const settingsSnap = await getDoc(getSettingsDoc());
                     if (settingsSnap.exists()) {
-                        state.settings = { ...state.settings, ...settingsSnap.data() };
+                        const remoteSettings = settingsSnap.data();
+                        if (remoteSettings.halaqaName === 'مجموعة فتيات مسجد ابن تيمية') {
+                            remoteSettings.halaqaName = 'نباتاً حسناً - مسجد ابن تيمية';
+                        }
+                        state.settings = { ...state.settings, ...remoteSettings };
                     }
                 } catch (e) {}
 
