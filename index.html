@@ -22,7 +22,9 @@
             --indigo-600: #4f46e5;
             --indigo-100: #e0e7ff;
             --indigo-50: #eef2ff;
+            --rose-700: #be123c;
             --rose-600: #e11d48;
+            --rose-100: #ffe4e6;
             --rose-50: #fff1f2;
             --slate-900: #0f172a;
             --slate-800: #1e293b;
@@ -254,6 +256,7 @@
         .btn-indigo { background: var(--indigo-600); color: #fff; }
         .btn-indigo:hover { background: var(--indigo-700); }
         .btn-rose { background: var(--rose-600); color: #fff; }
+        .btn-rose:hover { background: var(--rose-700); }
         .btn-light { background: var(--stone-100); color: var(--slate-700); border: 1px solid var(--stone-200); }
         .btn-light:hover { background: var(--stone-200); }
         .btn-ghost-white { background: rgba(255,255,255,0.12); color: #fff; }
@@ -551,7 +554,7 @@
             box-shadow: 0 20px 40px rgba(0,0,0,0.25);
         }
 
-        .modal-box.sm { max-width: 420px; }
+        .modal-box.sm { max-width: 440px; }
         .modal-box.lg { max-width: 880px; }
 
         .modal-header {
@@ -561,6 +564,10 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+        }
+
+        .modal-header.danger {
+            background: var(--rose-700);
         }
 
         .modal-body {
@@ -918,6 +925,24 @@
         </div>
     </div>
 
+    <!-- نافذة تأكيد حذف طالبة (على مرحلتين) -->
+    <div id="deleteConfirmModal" class="modal-backdrop hidden">
+        <div class="modal-box sm">
+            <div class="modal-header danger">
+                <strong id="deleteModalTitle">تأكيد حذف الطالبة (1 من 2)</strong>
+                <button type="button" id="closeDeleteModalBtn" style="color: #fff; font-size: 1.2rem;">✕</button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+                <p id="deleteModalMessage" style="font-size: 0.95rem; font-weight: 700; color: var(--slate-800);"></p>
+                <p id="deleteModalSubWarning" style="font-size: 0.82rem; color: var(--slate-600); background: var(--rose-50); border: 1px solid #fecdd3; padding: 10px; border-radius: 10px;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelDeleteModalBtn" class="btn btn-light">إلغاء</button>
+                <button type="button" id="confirmDeleteStepBtn" class="btn btn-rose">نعم، متابعة</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة تفاصيل السورة -->
     <div id="surahDetailModal" class="modal-backdrop hidden">
         <div class="modal-box">
@@ -1101,6 +1126,8 @@
             reportStudentId: null,
             isTeacher: false,
             cloudReady: false,
+            deleteConfirmStep: 0,
+            deleteTargetStudent: null,
             settings: {
                 teacherPin: '1234',
                 halaqaName: 'نباتاً حسناً - مسجد ابن تيمية',
@@ -1404,6 +1431,24 @@
             else renderAllStudentsView();
         }
         window.renderAll = renderAll;
+
+        // نافذة تأكيد الحذف على مرحلتين
+        function openDeleteStudentConfirm(stu) {
+            if (!stu || !state.isTeacher) return;
+            state.deleteTargetStudent = stu;
+            state.deleteConfirmStep = 1;
+            document.getElementById('deleteModalTitle').textContent = 'تأكيد حذف الطالبة (المرحلة 1 من 2)';
+            document.getElementById('deleteModalMessage').textContent = `هل تريدين حذف ملف الطالبة «${stu.name}»؟`;
+            document.getElementById('deleteModalSubWarning').textContent = 'سيُطلب منكِ تأكيد نهائي إضافي في الخطوة التالية قبل إتمام الحذف.';
+            document.getElementById('confirmDeleteStepBtn').textContent = 'نعم، متابعة';
+            document.getElementById('deleteConfirmModal').classList.remove('hidden');
+        }
+
+        function closeDeleteConfirmModal() {
+            state.deleteConfirmStep = 0;
+            state.deleteTargetStudent = null;
+            document.getElementById('deleteConfirmModal').classList.add('hidden');
+        }
 
         // نافذة السورة
         function openSurahModal(surahId) {
@@ -1728,15 +1773,40 @@
             if (target.id === 'btnDeleteStudent') {
                 const stu = getActiveStudent();
                 if (!stu) return;
-                const deletedId = stu.id;
-                state.students = state.students.filter(s => s.id !== deletedId);
-                state.activeStudentId = state.students[0] ? state.students[0].id : null;
-                renderAll();
-                if (typeof state.cloudDeleteStudent === 'function') {
-                    await state.cloudDeleteStudent(deletedId);
-                }
-                showToast('تم حذف الطالبة من السحابة');
+                openDeleteStudentConfirm(stu);
                 return;
+            }
+            if (target.id === 'closeDeleteModalBtn' || target.id === 'cancelDeleteModalBtn') {
+                closeDeleteConfirmModal();
+                return;
+            }
+            if (target.id === 'confirmDeleteStepBtn') {
+                const stu = state.deleteTargetStudent;
+                if (!stu || !state.isTeacher) {
+                    closeDeleteConfirmModal();
+                    return;
+                }
+                if (state.deleteConfirmStep === 1) {
+                    state.deleteConfirmStep = 2;
+                    document.getElementById('deleteModalTitle').textContent = 'تأكيد نهائي أخير (المرحلة 2 من 2)';
+                    document.getElementById('deleteModalMessage').textContent = `تحذير: أنتِ على وشك حذف «${stu.name}» نهائياً!`;
+                    document.getElementById('deleteModalSubWarning').textContent = 'سيتم حذف جميع بيانات الحفظ والمراجعة الخاصة بهذه الطالبة من السحابة ولا يمكن استرجاعها بعد ذلك.';
+                    document.getElementById('confirmDeleteStepBtn').textContent = 'تأكيد الحذف النهائي';
+                    return;
+                }
+                if (state.deleteConfirmStep === 2) {
+                    const deletedId = stu.id;
+                    const deletedName = stu.name;
+                    closeDeleteConfirmModal();
+                    state.students = state.students.filter(s => s.id !== deletedId);
+                    state.activeStudentId = state.students[0] ? state.students[0].id : null;
+                    renderAll();
+                    if (typeof state.cloudDeleteStudent === 'function') {
+                        await state.cloudDeleteStudent(deletedId);
+                    }
+                    showToast(`تم حذف الطالبة «${deletedName}» من السحابة`);
+                    return;
+                }
             }
 
             // اختيار طالبة
